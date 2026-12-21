@@ -46,8 +46,9 @@ public class ModbusSlaveService : IDisposable
         _cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _factory = new ModbusFactory();
 
-        // 建立 TCP Listener
-        _listener = new TcpListener(IPAddress.Any, port);
+        // 建立 TCP Listener。只聽本機：模擬器只給本機 Master 用，不開放給整個網段改暫存器
+        // （Modbus 沒有密碼），也不會跳 Windows 防火牆詢問
+        _listener = new TcpListener(IPAddress.Loopback, port);
         _listener.Start();
         Log.Information("Modbus Slave 啟動，監聽 Port {Port}", port);
 

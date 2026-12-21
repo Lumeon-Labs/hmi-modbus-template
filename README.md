@@ -149,6 +149,7 @@ Fork 這個專案後你可以：
 - **警報 Coil1 會寫進 PLC**：有 Active 警報時，程式每個讀取週期都會用 Master 把 Coil1 寫到目前連線的設備（內建模擬模式寫到內建 Slave，接 PLC 時寫到 PLC）。請把 PLC 的 Coil1（位址 1）留給 HMI 警報用，或改 `AlarmEngine` 裡的位址。
 - **套用配方會寫入 HR4～HR6**：按「套用」會先跳確認視窗，數值超出暫存器範圍會整筆拒絕，三個值用一次 FC16（Write Multiple Registers）寫入。
 - 只改 IP、`useBuiltInSimulator` 保持 `true` 也能用，但內建 Slave 仍會佔用本機的 Port。
+- 內建 Slave 只聽本機 `127.0.0.1`，同網段其他電腦連不進來（Modbus 沒有密碼，不對外開放）。
 
 ---
 
