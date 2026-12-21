@@ -51,9 +51,9 @@ public partial class SettingsViewModel : ObservableObject
 
     // ── 系統資訊 ──────────────────────────────────
 
-    public string AppVersion => "v1.0.0";
+    // 讀 csproj 的 <Version>，改版時不用再手動改這裡
+    public string AppVersion => $"v{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3)}";
     public string DotNetVersion => System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription;
-    public string BuildDate => "2026-04-28";
 
     public SettingsViewModel(
         ModbusMasterService master,
