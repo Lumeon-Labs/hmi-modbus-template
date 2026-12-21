@@ -99,7 +99,7 @@ public partial class SettingsViewModel : ObservableObject
             _master.SetReadInterval(SelectedReadInterval);
             await _master.StartAsync(Host, Port);
 
-            MessageBox.Show("設定套用成功，已重新連線", "設定",
+            MessageBox.Show("設定已儲存，正在連線…請看右上角的連線狀態", "設定",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
