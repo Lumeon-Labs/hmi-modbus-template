@@ -163,6 +163,8 @@ Fork 回去自己改完全沒問題（MIT）。想省時間的話，我接付費
 
 聯絡：<https://mars-industrial.pages.dev/#contact> ・ LINE 官方帳號 [@935pczdn](https://line.me/R/ti/p/@935pczdn)
 
+不想自己編譯？蝦皮有整理好的版本（編好的執行檔＋中文導讀 PDF，隨身碟寄送）：<https://shopee.tw/product/454564217/44437580737>
+
 ---
 
 ## 作者
