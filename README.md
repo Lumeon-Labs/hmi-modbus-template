@@ -69,6 +69,8 @@ dotnet run --project src/HmiTemplate.UI
 | Coil2 | 2 | 急停 | |
 | Coil3 | 3 | 加熱中 | |
 
+HR0、HR1、HR4、HR6（溫度、壓力類）以有號 INT 解讀，負值會正確顯示；HR2、HR3、HR5 是無號。完整說明見 [`docs/modbus-mapping.md`](docs/modbus-mapping.md)。
+
 ---
 
 ## Tech Stack

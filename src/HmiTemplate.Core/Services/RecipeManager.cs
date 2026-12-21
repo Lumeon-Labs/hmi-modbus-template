@@ -43,25 +43,28 @@ public class RecipeManager
 
     /// <summary>
     /// 把配方換算成 HR4/HR5/HR6 的原始值。超出 16 位元暫存器範圍會丟
-    /// ArgumentOutOfRangeException（不能直接轉型：7000 kPa × 10 會繞回變成 4464）
+    /// ArgumentOutOfRangeException（不能直接轉型：7000 kPa × 10 會繞回變成 4464）。
+    /// 溫度、壓力上限是有號 INT（-3276.8 ~ 3276.7），轉速是無號 UINT（0 ~ 65535）
     /// </summary>
     public static ushort[] ToRegisters(RecipeModel recipe) =>
     [
-        ToRegister(recipe.TemperatureSetpoint, 10, "溫度設定值", "°C"),
-        ToRegister(recipe.SpeedSetpoint, 1, "轉速設定值", "RPM"),
-        ToRegister(recipe.PressureLimit, 10, "壓力上限", "kPa"),
+        ToRegister(recipe.TemperatureSetpoint, 10, isSigned: true, "溫度設定值", "°C"),
+        ToRegister(recipe.SpeedSetpoint, 1, isSigned: false, "轉速設定值", "RPM"),
+        ToRegister(recipe.PressureLimit, 10, isSigned: true, "壓力上限", "kPa"),
     ];
 
-    private static ushort ToRegister(double value, int scale, string name, string unit)
+    private static ushort ToRegister(double value, int scale, bool isSigned, string name, string unit)
     {
         var raw = Math.Round(value * scale);
-        if (double.IsNaN(raw) || raw < ushort.MinValue || raw > ushort.MaxValue)
+        double min = isSigned ? short.MinValue : ushort.MinValue;
+        double max = isSigned ? short.MaxValue : ushort.MaxValue;
+        if (double.IsNaN(raw) || raw < min || raw > max)
         {
             // paramName 給 null：Message 才不會多一段 "(Parameter ...)"，可直接顯示在畫面
             throw new ArgumentOutOfRangeException(null,
-                $"{name} {value} {unit} 超出範圍（0 ~ {ushort.MaxValue / (double)scale} {unit}），整筆配方未寫入");
+                $"{name} {value} {unit} 超出範圍（{min / scale} ~ {max / scale} {unit}），整筆配方未寫入");
         }
-        return (ushort)raw;
+        return isSigned ? unchecked((ushort)(short)raw) : (ushort)raw;
     }
 
     /// <summary>新增配方</summary>

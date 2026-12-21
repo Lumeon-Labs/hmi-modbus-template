@@ -170,22 +170,29 @@ public class ModbusMasterService : IDisposable
         var coils = await Task.Run(
             () => _master!.ReadCoils(SlaveId, 0, 4), ct);
 
-        return new ProcessData
-        {
-            Temperature = holdingRegs[0] / 10.0,        // HR0: °C × 10
-            Pressure = holdingRegs[1] / 10.0,           // HR1: kPa × 10
-            Speed = holdingRegs[2],                      // HR2: RPM 直接值
-            Flow = holdingRegs[3] / 10.0,               // HR3: L/min × 10
-            TemperatureSetpoint = holdingRegs[4] / 10.0, // HR4
-            SpeedSetpoint = holdingRegs[5],              // HR5
-            PressureLimit = holdingRegs[6] / 10.0,      // HR6
-            IsRunning = coils[0],
-            HasAlarm = coils[1],
-            IsEmergencyStop = coils[2],
-            IsHeating = coils[3],
-            Timestamp = DateTime.Now
-        };
+        return Decode(holdingRegs, coils);
     }
+
+    /// <summary>
+    /// 把 HR0~HR6、Coil0~3 的原始值換算成 ProcessData。
+    /// 溫度、壓力類（HR0、HR1、HR4、HR6）是有號 INT：PLC 的 -5.0°C 傳來是 65486，要先轉 short；
+    /// 轉速、流量（HR2、HR3、HR5）是無號 UINT
+    /// </summary>
+    public static ProcessData Decode(ushort[] holdingRegs, bool[] coils) => new()
+    {
+        Temperature = (short)holdingRegs[0] / 10.0,          // HR0: °C × 10（有號）
+        Pressure = (short)holdingRegs[1] / 10.0,             // HR1: kPa × 10（有號）
+        Speed = holdingRegs[2],                              // HR2: RPM 直接值
+        Flow = holdingRegs[3] / 10.0,                        // HR3: L/min × 10
+        TemperatureSetpoint = (short)holdingRegs[4] / 10.0,  // HR4（有號）
+        SpeedSetpoint = holdingRegs[5],                      // HR5
+        PressureLimit = (short)holdingRegs[6] / 10.0,        // HR6（有號）
+        IsRunning = coils[0],
+        HasAlarm = coils[1],
+        IsEmergencyStop = coils[2],
+        IsHeating = coils[3],
+        Timestamp = DateTime.Now
+    };
 
     /// <summary>
     /// 一次寫入連續多個 Holding Register（FC16 Write Multiple Registers）。

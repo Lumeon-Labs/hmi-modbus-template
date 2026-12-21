@@ -50,8 +50,9 @@ public class RecipeManagerTests
     [Theory]
     [InlineData(60, 1500, 7000, "壓力上限")]   // 70000 → 舊版會繞回寫成 4464
     [InlineData(60, 70000, 150, "轉速設定值")]  // 70000 → 舊版會繞回寫成 4464
-    [InlineData(6553.6, 1500, 150, "溫度設定值")]
-    [InlineData(-5, 1500, 150, "溫度設定值")]   // 負數 → 舊版會變成 65486
+    [InlineData(3276.8, 1500, 150, "溫度設定值")]  // 有號 INT 上限 3276.7
+    [InlineData(-3276.9, 1500, 150, "溫度設定值")]
+    [InlineData(60, -1, 150, "轉速設定值")]       // 轉速是無號，不能負
     public async Task ApplyRecipe_OutOfRange_RejectsWithoutWriting(
         double temp, double speed, double pressure, string field)
     {
@@ -68,7 +69,22 @@ public class RecipeManagerTests
     [Fact]
     public void ToRegisters_AcceptsBoundaryValues()
     {
-        RecipeManager.ToRegisters(Recipe(6553.5, 65535, 0)).Should().Equal(65535, 65535, 0);
+        RecipeManager.ToRegisters(Recipe(3276.7, 65535, 0)).Should().Equal(32767, 65535, 0);
+    }
+
+    [Fact]
+    public void ToRegisters_NegativeTemperature_RoundTripsThroughDecode()
+    {
+        // -5.0°C → 有號 INT -50 → 線上是 65486；讀回要還原成 -5.0，不是 6548.6
+        var regs = RecipeManager.ToRegisters(Recipe(-5, 1500, -12.5));
+        regs.Should().Equal(65486, 1500, 65411);
+
+        var data = ModbusMasterService.Decode([65486, 65411, 0, 0, regs[0], regs[1], regs[2]], [false, false, false, false]);
+        data.Temperature.Should().Be(-5.0);
+        data.Pressure.Should().Be(-12.5);
+        data.TemperatureSetpoint.Should().Be(-5.0);
+        data.PressureLimit.Should().Be(-12.5);
+        data.SpeedSetpoint.Should().Be(1500);
     }
 
     [Fact]

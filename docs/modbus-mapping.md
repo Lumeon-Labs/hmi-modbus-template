@@ -2,15 +2,17 @@
 
 ## Holding Registers
 
-| Register | Address | Description | Scaling | Example |
-|----------|---------|-------------|---------|---------|
-| HR0 | 0 | Temperature (°C) | ÷ 10 | 255 → 25.5°C |
-| HR1 | 1 | Pressure (kPa) | ÷ 10 | 1013 → 101.3 kPa |
-| HR2 | 2 | Speed (RPM) | Direct | 1500 → 1500 RPM |
-| HR3 | 3 | Flow rate (L/min) | ÷ 10 | 100 → 10.0 L/min |
-| HR4 | 4 | Temperature setpoint (°C) | ÷ 10 | Write only |
-| HR5 | 5 | Speed setpoint (RPM) | Direct | Write only |
-| HR6 | 6 | Pressure limit (kPa) | ÷ 10 | Write only |
+| Register | Address | Description | Scaling | Type | Example |
+|----------|---------|-------------|---------|------|---------|
+| HR0 | 0 | Temperature (°C) | ÷ 10 | Signed INT16 | 255 → 25.5°C, 65486 (-50) → -5.0°C |
+| HR1 | 1 | Pressure (kPa) | ÷ 10 | Signed INT16 | 1013 → 101.3 kPa |
+| HR2 | 2 | Speed (RPM) | Direct | Unsigned UINT16 | 1500 → 1500 RPM |
+| HR3 | 3 | Flow rate (L/min) | ÷ 10 | Unsigned UINT16 | 100 → 10.0 L/min |
+| HR4 | 4 | Temperature setpoint (°C) | ÷ 10 | Signed INT16 | Written by recipe (-3276.8 ~ 3276.7) |
+| HR5 | 5 | Speed setpoint (RPM) | Direct | Unsigned UINT16 | Written by recipe (0 ~ 65535) |
+| HR6 | 6 | Pressure limit (kPa) | ÷ 10 | Signed INT16 | Written by recipe (-3276.8 ~ 3276.7) |
+
+Signed registers are the PLC's `INT` (two's complement): the wire value 65486 means -50, so the HMI shows -5.0°C, not 6548.6°C. Recipe values outside the range of the register are rejected before anything is written.
 
 ## Coils
 
