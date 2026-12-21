@@ -23,10 +23,6 @@ public class ModbusSlaveService : IDisposable
     /// <summary>內建 Slave 的站號（Unit ID），要跟 Master 的 SlaveId 一致</summary>
     public byte SlaveId { get; set; } = 1;
 
-    // 暫存器數量
-    private const ushort RegisterCount = 10;
-    private const ushort CoilCount = 8;
-
     /// <summary>Slave 是否正在執行</summary>
     public bool IsRunning => _listenTask != null && !_listenTask.IsCompleted;
 

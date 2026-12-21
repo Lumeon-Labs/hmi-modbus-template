@@ -36,19 +36,4 @@ public class AlarmHistory
                 .AsReadOnly();
         }
     }
-
-    /// <summary>目前記錄筆數</summary>
-    public int Count
-    {
-        get { lock (_lock) { return _records.Count; } }
-    }
-
-    /// <summary>清除所有歷史記錄</summary>
-    public void Clear()
-    {
-        lock (_lock)
-        {
-            _records.Clear();
-        }
-    }
 }

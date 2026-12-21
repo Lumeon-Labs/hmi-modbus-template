@@ -38,30 +38,6 @@ public class TrendBuffer
         }
     }
 
-    /// <summary>取得最近 N 筆資料</summary>
-    public IReadOnlyList<TrendPoint> GetLast(int count)
-    {
-        lock (_lock)
-        {
-            var all = _buffer.ToArray();
-            var skip = Math.Max(0, all.Length - count);
-            return all[skip..];
-        }
-    }
-
-    /// <summary>取得最近 N 分鐘的資料</summary>
-    public IReadOnlyList<TrendPoint> GetLastMinutes(double minutes)
-    {
-        var cutoff = DateTime.Now.AddMinutes(-minutes);
-        lock (_lock)
-        {
-            return _buffer
-                .Where(p => p.Time >= cutoff)
-                .ToList()
-                .AsReadOnly();
-        }
-    }
-
     /// <summary>取得所有資料</summary>
     public IReadOnlyList<TrendPoint> GetAll()
     {
@@ -78,11 +54,5 @@ public class TrendBuffer
         {
             _buffer.Clear();
         }
-    }
-
-    /// <summary>目前樣本數</summary>
-    public int Count
-    {
-        get { lock (_lock) { return _buffer.Count; } }
     }
 }
