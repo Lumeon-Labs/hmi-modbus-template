@@ -21,11 +21,12 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        // 設定 Serilog 日誌（寫入 logs/hmi-.log，每天一個檔案）
+        // 設定 Serilog 日誌（寫入 exe 旁的 logs/hmi-.log，每天一個檔案）。
+        // 用 BaseDirectory 而不是相對路徑：從捷徑或其他資料夾啟動時 log 才不會跑到別處
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
             .WriteTo.File(
-                path: "logs/hmi-.log",
+                path: System.IO.Path.Combine(AppContext.BaseDirectory, "logs", "hmi-.log"),
                 rollingInterval: RollingInterval.Day,
                 retainedFileCountLimit: 7)
             .CreateLogger();

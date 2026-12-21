@@ -104,7 +104,7 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"重新連線失敗：{ex.Message}", "設定",
+            MessageBox.Show($"套用失敗：{ex.Message}", "設定",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

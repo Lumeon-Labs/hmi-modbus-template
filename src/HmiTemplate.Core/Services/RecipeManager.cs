@@ -81,7 +81,7 @@ public class RecipeManager
             Log.Debug("刪除配方：{Name}", recipe.Name);
     }
 
-    /// <summary>將配方清單序列化存入 JSON 檔案</summary>
+    /// <summary>將配方清單序列化存入 JSON 檔案；失敗時記 log 後往上丟，讓畫面告訴使用者</summary>
     public async Task SaveAsync()
     {
         try
@@ -94,6 +94,7 @@ public class RecipeManager
         catch (Exception ex)
         {
             Log.Error(ex, "配方儲存失敗");
+            throw;
         }
     }
 

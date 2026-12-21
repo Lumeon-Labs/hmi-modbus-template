@@ -48,7 +48,7 @@ public class ConfigStore
         }
     }
 
-    /// <summary>將目前設定存到磁碟</summary>
+    /// <summary>將目前設定存到磁碟；失敗時記 log 後往上丟，讓畫面告訴使用者</summary>
     public async Task SaveAsync()
     {
         try
@@ -61,6 +61,7 @@ public class ConfigStore
         catch (Exception ex)
         {
             Log.Error(ex, "設定儲存失敗");
+            throw;
         }
     }
 

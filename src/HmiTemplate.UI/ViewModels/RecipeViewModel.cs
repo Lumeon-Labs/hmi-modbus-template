@@ -53,7 +53,7 @@ public partial class RecipeViewModel : ObservableObject
         {
             _manager.Add(edited);
             SelectedRecipe = edited;
-            _ = _manager.SaveAsync();
+            _ = SaveRecipesAsync();
         }
     }
 
@@ -81,7 +81,7 @@ public partial class RecipeViewModel : ObservableObject
             SelectedRecipe.PressureLimit = edited.PressureLimit;
             SelectedRecipe.Description = edited.Description;
             SelectedRecipe.ModifiedAt = DateTime.Now;
-            _ = _manager.SaveAsync();
+            _ = SaveRecipesAsync();
         }
     }
 
@@ -100,7 +100,7 @@ public partial class RecipeViewModel : ObservableObject
         {
             _manager.Delete(SelectedRecipe);
             SelectedRecipe = null;
-            _ = _manager.SaveAsync();
+            _ = SaveRecipesAsync();
         }
     }
 
@@ -165,7 +165,7 @@ public partial class RecipeViewModel : ObservableObject
                 _manager.Add(r);
             }
 
-            _ = _manager.SaveAsync();
+            _ = SaveRecipesAsync();
             StatusMessage = $"匯入成功，新增 {list.Count} 個配方";
         }
         catch (Exception ex)
@@ -198,6 +198,22 @@ public partial class RecipeViewModel : ObservableObject
         {
             MessageBox.Show($"匯出失敗：{ex.Message}", "匯出配方",
                 MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>
+    /// 存檔並在失敗時告訴使用者（例如 exe 放在唯讀資料夾，配方關掉就會消失）
+    /// </summary>
+    private async Task SaveRecipesAsync()
+    {
+        try
+        {
+            await _manager.SaveAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"配方儲存失敗：{ex.Message}\n\n這次的變更在關閉程式後會遺失。",
+                "儲存配方", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

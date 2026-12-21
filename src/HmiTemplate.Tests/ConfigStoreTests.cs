@@ -59,3 +59,28 @@ public class ConfigStoreTests
         engine.ActiveAlarms.Should().ContainSingle();
     }
 }
+
+/// <summary>存檔失敗不能被吞掉，否則使用者不知道設定／配方沒存到</summary>
+public class SaveFailureTests
+{
+    private static string UnwritablePath(string name) =>
+        Path.Combine(Path.GetTempPath(), $"hmi-missing-{Guid.NewGuid():N}", name);   // 資料夾不存在
+
+    [Fact]
+    public async Task ConfigStore_SaveFailure_Throws()
+    {
+        var store = new ConfigStore(UnwritablePath("config.json"));
+        await store.LoadAsync();
+
+        await store.Invoking(s => s.SaveAsync()).Should().ThrowAsync<IOException>();
+    }
+
+    [Fact]
+    public async Task RecipeManager_SaveFailure_Throws()
+    {
+        var manager = new RecipeManager(new ModbusMasterService(), UnwritablePath("recipes.json"));
+        await manager.LoadAsync();
+
+        await manager.Invoking(m => m.SaveAsync()).Should().ThrowAsync<IOException>();
+    }
+}
