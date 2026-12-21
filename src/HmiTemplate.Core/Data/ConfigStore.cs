@@ -23,13 +23,24 @@ public class ConfigStore
     /// <summary>目前生效的設定</summary>
     public AppConfig Config => _config;
 
-    /// <summary>從磁碟載入設定，若檔案不存在則套用預設值</summary>
+    /// <summary>
+    /// 從磁碟載入設定。檔案不存在時套用預設值，並立刻存成 config.json，
+    /// 讓使用者執行一次之後就有檔案可以改
+    /// </summary>
     public async Task LoadAsync()
     {
         if (!File.Exists(_configPath))
         {
-            Log.Information("設定檔不存在，使用預設值：{Path}", _configPath);
+            Log.Information("設定檔不存在，使用預設值並建立：{Path}", _configPath);
             _config = CreateDefault();
+            try
+            {
+                await SaveAsync();
+            }
+            catch
+            {
+                // 存不了（例如 exe 在唯讀資料夾）就用記憶體中的預設值照常啟動；SaveAsync 已記 log
+            }
             return;
         }
 

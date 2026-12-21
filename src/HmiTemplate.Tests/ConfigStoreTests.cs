@@ -84,3 +84,32 @@ public class SaveFailureTests
         await manager.Invoking(m => m.SaveAsync()).Should().ThrowAsync<IOException>();
     }
 }
+
+/// <summary>第一次執行要在 exe 旁產生 config.json，使用者才能照 README 去改</summary>
+public class ConfigFirstRunTests
+{
+    [Fact]
+    public async Task Load_WhenFileMissing_WritesDefaultsToDisk()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"hmi-first-{Guid.NewGuid():N}.json");
+        try
+        {
+            await new ConfigStore(path).LoadAsync();
+
+            File.Exists(path).Should().BeTrue();
+            var json = File.ReadAllText(path);
+            json.Should().Contain("UseBuiltInSimulator").And.Contain("ALM-001");
+
+            // 使用者改檔後重新啟動，改的值要生效（不會被預設值蓋回去）
+            File.WriteAllText(path, json.Replace("\"UseBuiltInSimulator\": true", "\"UseBuiltInSimulator\": false"));
+            var reloaded = new ConfigStore(path);
+            await reloaded.LoadAsync();
+            reloaded.Config.Connection.UseBuiltInSimulator.Should().BeFalse();
+            reloaded.Config.AlarmRules.Should().HaveCount(3);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+}
