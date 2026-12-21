@@ -16,25 +16,26 @@ public record TrendPoint(
     double Flow);
 
 /// <summary>
-/// 環形趨勢緩衝區，最多保留 600 個樣本（約 5 分鐘 @ 2 Hz）
+/// 趨勢緩衝區，保留最近 5 分鐘的樣本（依時間裁切，不管讀取間隔是 100 ms 還是 2000 ms）
 /// 執行緒安全（lock）
 /// </summary>
 public class TrendBuffer
 {
-    // 最大樣本數：5 分鐘 × 60 秒 × 2 samples/s = 600
-    private const int MaxCapacity = 600;
+    /// <summary>保留的時間長度</summary>
+    public static readonly TimeSpan Window = TimeSpan.FromMinutes(5);
 
-    private readonly Queue<TrendPoint> _buffer = new(MaxCapacity);
+    private readonly Queue<TrendPoint> _buffer = new();
     private readonly object _lock = new();
 
-    /// <summary>加入新資料點，超過上限時自動移除最舊的</summary>
+    /// <summary>加入新資料點，並移除比它早 5 分鐘以上的舊點</summary>
     public void Add(TrendPoint point)
     {
         lock (_lock)
         {
-            if (_buffer.Count >= MaxCapacity)
-                _buffer.Dequeue();
             _buffer.Enqueue(point);
+            var cutoff = point.Time - Window;
+            while (_buffer.Peek().Time < cutoff)
+                _buffer.Dequeue();
         }
     }
 

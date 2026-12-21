@@ -151,18 +151,18 @@ public partial class TrendViewModel : ObservableObject
             _speedPoints.Add(new DateTimePoint(time, data.Speed / 10.0));  // 縮小比例顯示
             _flowPoints.Add(new DateTimePoint(time, data.Flow));
 
-            // 保留最近 5 分鐘（600 個點 @ 2Hz）
-            var maxPoints = 600;
-            TrimSeries(_tempPoints, maxPoints);
-            TrimSeries(_pressurePoints, maxPoints);
-            TrimSeries(_speedPoints, maxPoints);
-            TrimSeries(_flowPoints, maxPoints);
+            // 保留最近 5 分鐘（依時間裁切，任何讀取間隔都一樣）
+            var cutoff = time - TrendBuffer.Window;
+            TrimSeries(_tempPoints, cutoff);
+            TrimSeries(_pressurePoints, cutoff);
+            TrimSeries(_speedPoints, cutoff);
+            TrimSeries(_flowPoints, cutoff);
         });
     }
 
-    private static void TrimSeries(ObservableCollection<DateTimePoint> col, int maxCount)
+    private static void TrimSeries(ObservableCollection<DateTimePoint> col, DateTime cutoff)
     {
-        while (col.Count > maxCount)
+        while (col.Count > 0 && col[0].DateTime < cutoff)
             col.RemoveAt(0);
     }
 
