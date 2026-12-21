@@ -2,6 +2,8 @@
 
 ## Holding Registers
 
+Addresses are 0-based protocol addresses. Address 0 here is what most PLC manuals call **40001** (holding register) or **00001** (coil); address 6 is 40007. If you read the wrong values with no error, check this offset first.
+
 | Register | Address | Description | Scaling | Type | Example |
 |----------|---------|-------------|---------|------|---------|
 | HR0 | 0 | Temperature (°C) | ÷ 10 | Signed INT16 | 255 → 25.5°C, 65486 (-50) → -5.0°C |
@@ -28,5 +30,5 @@ Signed registers are the PLC's `INT` (two's complement): the wire value 65486 me
 - Protocol: Modbus TCP
 - Default IP: 127.0.0.1
 - Default Port: 502
-- Slave ID: 1
+- Slave ID (Unit ID): 1 — set `connection.slaveId` in `config.json` if your device or gateway uses another one
 - Poll interval: 500 ms (configurable: 100/500/1000/2000)

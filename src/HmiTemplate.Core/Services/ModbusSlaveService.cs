@@ -20,8 +20,8 @@ public class ModbusSlaveService : IDisposable
     private Task? _listenTask;
     private bool _disposed;
 
-    // Slave 識別碼（Unit ID）
-    private const byte SlaveId = 1;
+    /// <summary>內建 Slave 的站號（Unit ID），要跟 Master 的 SlaveId 一致</summary>
+    public byte SlaveId { get; set; } = 1;
 
     // 暫存器數量
     private const ushort RegisterCount = 10;

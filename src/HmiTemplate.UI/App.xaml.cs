@@ -60,6 +60,8 @@ public partial class App : Application
             await recipeManager.LoadAsync();
 
             var conn = configStore.Config.Connection;
+            master.SlaveId = conn.SlaveId;
+            slave.SlaveId = conn.SlaveId;
             if (conn.UseBuiltInSimulator)
             {
                 // Step 1：啟動 Slave（讓 TCP Listener 就緒）。Port 被別的程式佔住時

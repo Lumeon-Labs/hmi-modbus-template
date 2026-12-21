@@ -69,6 +69,8 @@ dotnet run --project src/HmiTemplate.UI
 | Coil2 | 2 | 急停 | |
 | Coil3 | 3 | 加熱中 | |
 
+Address 是從 0 起算的通訊位址：這裡的 0 就是多數 PLC 手冊寫的 **40001**（Holding）／**00001**（Coil）。
+
 HR0、HR1、HR4、HR6（溫度、壓力類）以有號 INT 解讀，負值會正確顯示；HR2、HR3、HR5 是無號。完整說明見 [`docs/modbus-mapping.md`](docs/modbus-mapping.md)。
 
 ---
@@ -128,13 +130,14 @@ Fork 這個專案後你可以：
 預設會啟動內建 Slave＋模擬器（`useBuiltInSimulator: true`）。要改連真實 PLC（或 Modbus Slave、ModRSsim 等模擬軟體）：
 
 1. 打開 exe 同資料夾的 `config.json`（還沒有這個檔的話，先在 Settings 頁按一次「套用並重新連線」，程式會產生它）。
-2. 在 `connection` 裡設定 PLC 的 IP、Port，並把 `useBuiltInSimulator` 改成 `false`（鍵名大小寫不拘）：
+2. 在 `connection` 裡設定 PLC 的 IP、Port、站號（`slaveId`，多數設備是 1），並把 `useBuiltInSimulator` 改成 `false`（鍵名大小寫不拘）：
 
    ```json
    "connection": {
      "host": "192.168.0.10",
      "port": 502,
      "readIntervalMs": 500,
+     "slaveId": 1,
      "useBuiltInSimulator": false
    }
    ```

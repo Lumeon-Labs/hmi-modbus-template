@@ -21,7 +21,8 @@ public enum ConnectionStatus
 /// </summary>
 public class ModbusMasterService : IDisposable
 {
-    private const byte SlaveId = 1;
+    /// <summary>目標設備的站號（Unit ID），預設 1；有些設備或閘道器用別的站號</summary>
+    public byte SlaveId { get; set; } = 1;
 
     private TcpClient? _client;
     private IModbusMaster? _master;

@@ -3,6 +3,7 @@
     "host": "127.0.0.1",
     "port": 502,
     "readIntervalMs": 500,
+    "slaveId": 1,
     "useBuiltInSimulator": true
   },
   "alarmRules": [
