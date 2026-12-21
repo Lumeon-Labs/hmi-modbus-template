@@ -19,7 +19,14 @@ public class AlarmEngine
     private readonly AlarmHistory _history;
     private readonly ModbusMasterService? _master;
 
-    // Coil1 寫入失敗只警告一次，恢復後再重置
+    // 警報 Coil 位址；null = 不寫（接真 PLC 且沒設 alarmCoilAddress）
+    private readonly ushort? _alarmCoilAddress;
+
+    // 上次成功寫入的 Coil 值；null = 還沒寫過或剛重新連線，下一輪要重寫一次。
+    // 只在值改變時寫，避免每個週期都送 FC05 覆寫設備、多一倍流量
+    private bool? _lastCoilValue;
+
+    // Coil 寫入失敗只警告一次，恢復後再重置
     private bool _coilWriteWarned;
 
     // 目前活躍的警報（Active + Acknowledged）
@@ -44,11 +51,17 @@ public class AlarmEngine
     public AlarmEngine(
         List<AlarmRule> rules,
         AlarmHistory history,
-        ModbusMasterService? master = null)
+        ModbusMasterService? master = null,
+        ushort? alarmCoilAddress = null)
     {
         _rules = rules;
         _history = history;
         _master = master;
+        _alarmCoilAddress = alarmCoilAddress;
+
+        // 重新連線後設備的 Coil 可能已被重設，清掉記憶讓下一輪重寫一次
+        if (master != null)
+            master.StatusChanged += s => { if (s == ConnectionStatus.Connected) _lastCoilValue = null; };
     }
 
     /// <summary>
@@ -83,20 +96,21 @@ public class AlarmEngine
             }
         }
 
-        // 透過 Master 把 Coil1（警報信號）寫到目前連線的設備：
-        // 內建模擬模式寫到內建 Slave，接真 PLC 時寫到 PLC
+        // 透過 Master 把警報信號寫到目前連線設備的 Coil（模擬模式＝內建 Slave 的 Coil1；
+        // 接真 PLC 時只有設定了 alarmCoilAddress 才寫）。值沒變就不寫
         var hasActive = false;
         lock (_lock) { hasActive = _activeAlarms.Any(a => a.Status == AlarmStatus.Active); }
-        if (_master == null) return;
+        if (_master == null || _alarmCoilAddress is not ushort coil || _lastCoilValue == hasActive) return;
         try
         {
-            _master.WriteCoil(1, hasActive);
+            _master.WriteCoil(coil, hasActive);
+            _lastCoilValue = hasActive;
             _coilWriteWarned = false;
         }
         catch (Exception ex)
         {
             if (!_coilWriteWarned)
-                Log.Warning("警報 Coil1 寫入失敗：{Message}", ex.Message);
+                Log.Warning("警報 Coil{Address} 寫入失敗：{Message}", coil, ex.Message);
             _coilWriteWarned = true;
         }
     }

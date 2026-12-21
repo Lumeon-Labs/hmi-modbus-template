@@ -152,7 +152,10 @@ public partial class App : Application
             var configStore = sp.GetRequiredService<ConfigStore>();
             var history = sp.GetRequiredService<AlarmHistory>();
             var master = sp.GetRequiredService<ModbusMasterService>();
-            return new AlarmEngine(configStore.Config.AlarmRules, history, master);
+            var conn = configStore.Config.Connection;
+            // 模擬模式：警報寫內建 Slave 的 Coil1（儀表板警報燈讀它）；接真 PLC：只有設定 alarmCoilAddress 才寫
+            ushort? alarmCoil = conn.UseBuiltInSimulator ? (ushort)1 : conn.AlarmCoilAddress;
+            return new AlarmEngine(configStore.Config.AlarmRules, history, master, alarmCoil);
         });
 
         services.AddSingleton<RecipeManager>();

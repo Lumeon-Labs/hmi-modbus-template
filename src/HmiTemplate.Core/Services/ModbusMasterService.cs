@@ -229,7 +229,7 @@ public class ModbusMasterService : IDisposable
     /// 寫入單一 Coil（FC05）到目前連線的設備。由輪詢執行緒（AlarmEngine）同步呼叫。
     /// 未連線時丟 InvalidOperationException
     /// </summary>
-    public void WriteCoil(ushort address, bool value)
+    public virtual void WriteCoil(ushort address, bool value)
     {
         var master = _master;
         if (master == null || Status != ConnectionStatus.Connected)

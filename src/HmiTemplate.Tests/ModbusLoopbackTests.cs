@@ -14,18 +14,35 @@ namespace HmiTemplate.Tests;
 /// </summary>
 public class ModbusLoopbackTests : IAsyncLifetime
 {
+    /// <summary>真實 Master，另外記錄 Coil 寫入次數</summary>
+    private sealed class CountingMaster : ModbusMasterService
+    {
+        public int CoilWrites;
+        public override void WriteCoil(ushort address, bool value)
+        {
+            base.WriteCoil(address, value);
+            Interlocked.Increment(ref CoilWrites);
+        }
+    }
+
     private readonly ModbusSlaveService _plc = new();
-    private readonly ModbusMasterService _master = new();
+    private readonly CountingMaster _master = new();
+    private int _port;
 
     public async Task InitializeAsync()
     {
         var probe = new TcpListener(IPAddress.Loopback, 0);
         probe.Start();
-        var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+        _port = ((IPEndPoint)probe.LocalEndpoint).Port;
         probe.Stop();
 
-        await _plc.StartAsync(port);
-        await _master.StartAsync("127.0.0.1", port);
+        await _plc.StartAsync(_port);
+        await ConnectAsync();
+    }
+
+    private async Task ConnectAsync()
+    {
+        await _master.StartAsync("127.0.0.1", _port);
         for (var i = 0; i < 50 && _master.Status != ConnectionStatus.Connected; i++)
             await Task.Delay(100);
         _master.Status.Should().Be(ConnectionStatus.Connected);
@@ -54,7 +71,7 @@ public class ModbusLoopbackTests : IAsyncLifetime
     {
         var engine = new AlarmEngine(
             [new AlarmRule { Id = "ALM-001", Register = "HR0", Threshold = 800, Hysteresis = 780 }],
-            new AlarmHistory(), _master);
+            new AlarmHistory(), _master, alarmCoilAddress: 1);
         var sawAlarm = new TaskCompletionSource();
         _master.DataReceived += d => { if (d.HasAlarm) sawAlarm.TrySetResult(); };
 
@@ -62,5 +79,25 @@ public class ModbusLoopbackTests : IAsyncLifetime
 
         // 下一輪輪詢從「設備」讀回 Coil1 = true
         (await Task.WhenAny(sawAlarm.Task, Task.Delay(5000))).Should().Be(sawAlarm.Task);
+    }
+
+    [Fact]
+    public async Task Reconnect_RewritesCoilOnce()
+    {
+        var engine = new AlarmEngine(
+            [new AlarmRule { Id = "ALM-001", Register = "HR0", Threshold = 800, Hysteresis = 780 }],
+            new AlarmHistory(), _master, alarmCoilAddress: 1);
+        var idle = new ProcessData { Temperature = 25.0, Timestamp = DateTime.Now };
+
+        engine.Update(idle);
+        engine.Update(idle);
+        _master.CoilWrites.Should().Be(1, "值沒變就不再寫");
+
+        await _master.StopAsync();
+        await ConnectAsync();          // 重新連線 → 記憶清掉
+
+        engine.Update(idle);
+        engine.Update(idle);
+        _master.CoilWrites.Should().Be(2, "重新連線後重寫一次，之後又只在變化時寫");
     }
 }

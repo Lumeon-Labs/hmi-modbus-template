@@ -137,4 +137,10 @@ public class ConnectionConfig
     /// false：接真實 PLC，不啟動內建 Slave／模擬器，只用 Master 連 Host:Port
     /// </summary>
     public bool UseBuiltInSimulator { get; set; } = true;
+
+    /// <summary>
+    /// 接真實 PLC（UseBuiltInSimulator=false）時，要把 HMI 警報寫到 PLC 的哪個 Coil。
+    /// null（預設、不設）＝不寫，不動 PLC 的任何 Coil。內建模擬模式固定寫 Coil1，不看這個值
+    /// </summary>
+    public ushort? AlarmCoilAddress { get; set; }
 }

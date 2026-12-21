@@ -21,14 +21,14 @@ Signed registers are the PLC's `INT` (two's complement): the wire value 65486 me
 | Coil | Address | Description | Notes |
 |------|---------|-------------|-------|
 | Coil0 | 0 | Running | Always true during simulation |
-| Coil1 | 1 | Alarm active | Written by AlarmEngine through the Modbus master to the connected device (built-in slave in simulator mode, your PLC when `useBuiltInSimulator` is `false`) |
+| Coil1 | 1 | Alarm active | Simulator mode: written by AlarmEngine (through the master) to the built-in slave, only when the alarm state changes. Real-PLC mode (`useBuiltInSimulator: false`): the HMI writes no coil unless `connection.alarmCoilAddress` is set; then it writes that coil on change and once after each connect |
 | Coil2 | 2 | Emergency stop | false during simulation |
 | Coil3 | 3 | Heating | Temperature < Setpoint |
 
 ## Connection Parameters
 
 - Protocol: Modbus TCP
-- Default IP: 127.0.0.1
+- Default IP: 127.0.0.1 (must stay 127.0.0.1 in simulator mode: the built-in slave listens on loopback only)
 - Default Port: 502
 - Slave ID (Unit ID): 1 — set `connection.slaveId` in `config.json` if your device or gateway uses another one
 - Poll interval: 500 ms (configurable: 100/500/1000/2000)

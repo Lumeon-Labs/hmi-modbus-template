@@ -146,10 +146,11 @@ Fork 這個專案後你可以：
 
 注意：
 
-- **警報 Coil1 會寫進 PLC**：有 Active 警報時，程式每個讀取週期都會用 Master 把 Coil1 寫到目前連線的設備（內建模擬模式寫到內建 Slave，接 PLC 時寫到 PLC）。請把 PLC 的 Coil1（位址 1）留給 HMI 警報用，或改 `AlarmEngine` 裡的位址。
+- **預設不會寫 PLC 的任何 Coil**：`useBuiltInSimulator` 為 `false` 時，HMI 的警報只顯示在畫面上。想讓 PLC 收到警報信號，在 `connection` 加上 `"alarmCoilAddress": 1`（填一個 PLC 留給 HMI 用的 Coil 位址，0 起算）。設定後，程式只在警報狀態改變時寫一次（有 Active 警報＝true，沒有＝false），每次連線成功後也會重寫一次目前狀態；不設或設 `null` 就完全不寫。
+- 內建模擬模式（`true`）維持原本做法：警報寫到內建 Slave 的 Coil1，同樣只在狀態改變時寫。
+- 儀表板的「警報」燈讀的是目前連線設備的 Coil1：接 PLC 時顯示的是 PLC 自己的 Coil1，不一定是本程式的警報。
 - **套用配方會寫入 HR4～HR6**：按「套用」會先跳確認視窗，數值超出暫存器範圍會整筆拒絕，三個值用一次 FC16（Write Multiple Registers）寫入。
-- 只改 IP、`useBuiltInSimulator` 保持 `true` 也能用，但內建 Slave 仍會佔用本機的 Port。
-- 內建 Slave 只聽本機 `127.0.0.1`，同網段其他電腦連不進來（Modbus 沒有密碼，不對外開放）。
+- `useBuiltInSimulator` 為 `true`（模擬模式）時，`host` 必須是 `127.0.0.1`：內建 Slave 只聽本機 `127.0.0.1`，改成別的 IP 就連不到內建 Slave。同網段其他電腦也連不進來（Modbus 沒有密碼，不對外開放）。接真 PLC 請一定把 `useBuiltInSimulator` 改成 `false`。
 
 ---
 
