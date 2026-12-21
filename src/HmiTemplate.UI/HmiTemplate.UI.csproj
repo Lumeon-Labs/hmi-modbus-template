@@ -23,4 +23,9 @@
     <PackageReference Include="MaterialDesignThemes" Version="4.9.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 預設設定檔複製到 exe 旁邊成為 config.json，使用者可直接編輯（PreserveNewest：不會蓋掉之後存過的檔） -->
+    <None Include="..\..\samples\default-config.json" Link="config.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

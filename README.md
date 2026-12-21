@@ -117,7 +117,7 @@ Fork 這個專案後你可以：
 
 - **連到真實 PLC**：見下方「連到真實 PLC」
 - **新增製程變數**：擴展 HR7~HR15，更新 `ProcessData` 和 Dashboard 卡片
-- **自訂警報規則**：編輯 `config.json` 的 `alarmRules` 陣列
+- **自訂警報規則**：編輯 exe 同資料夾 `config.json` 的 `alarmRules` 陣列（改完重新啟動程式）
 - **換色主題**：修改 `Resources/Styles.xaml` 的色彩定義
 - **加 OPC UA**：在 Core 層新增 OpcUaService，UI 層插入 DI 即可
 - **多語言**：新增 `Resources/Strings.resx`
@@ -129,7 +129,7 @@ Fork 這個專案後你可以：
 
 預設會啟動內建 Slave＋模擬器（`useBuiltInSimulator: true`）。要改連真實 PLC（或 Modbus Slave、ModRSsim 等模擬軟體）：
 
-1. 打開 exe 同資料夾的 `config.json`（還沒有這個檔的話，先在 Settings 頁按一次「套用並重新連線」，程式會產生它）。
+1. 打開 exe 同資料夾的 `config.json`（建置時會從 `samples/default-config.json` 複製過去）。
 2. 在 `connection` 裡設定 PLC 的 IP、Port、站號（`slaveId`，多數設備是 1），並把 `useBuiltInSimulator` 改成 `false`（鍵名大小寫不拘）：
 
    ```json
