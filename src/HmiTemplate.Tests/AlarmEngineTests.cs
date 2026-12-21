@@ -200,3 +200,24 @@ public class AlarmEngineTests
         engine.ActiveAlarms.Should().BeEmpty();
     }
 }
+
+/// <summary>確認警報後，畫面要收到 Status 變更通知（DataGrid 才會更新）</summary>
+public class AlarmRecordNotificationTests
+{
+    [Fact]
+    public void AcknowledgeAlarm_RaisesPropertyChangedForStatus()
+    {
+        var engine = new AlarmEngine(
+            [new AlarmRule { Id = "ALM-001", Register = "HR0", Threshold = 800, Hysteresis = 780 }],
+            new AlarmHistory());
+        engine.Update(new ProcessData { Temperature = 90.0, Timestamp = DateTime.Now });
+        var record = engine.ActiveAlarms.Single();
+
+        var changed = new List<string?>();
+        record.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        engine.AcknowledgeAlarm("ALM-001");
+
+        changed.Should().Contain(nameof(AlarmRecord.Status)).And.Contain(nameof(AlarmRecord.AcknowledgedAt));
+    }
+}

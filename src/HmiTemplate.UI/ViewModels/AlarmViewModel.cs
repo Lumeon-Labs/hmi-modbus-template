@@ -69,8 +69,6 @@ public partial class AlarmViewModel : ObservableObject
     {
         if (SelectedActiveAlarm == null) return;
         _engine.AcknowledgeAlarm(SelectedActiveAlarm.AlarmId);
-        // 強制刷新以更新 DataGrid 顯示狀態
-        OnPropertyChanged(nameof(ActiveAlarms));
     }
 
     /// <summary>確認所有活躍警報</summary>
@@ -82,7 +80,6 @@ public partial class AlarmViewModel : ObservableObject
             if (alarm.Status == AlarmStatus.Active)
                 _engine.AcknowledgeAlarm(alarm.AlarmId);
         }
-        OnPropertyChanged(nameof(ActiveAlarms));
     }
 
     /// <summary>刷新歷史記錄顯示</summary>

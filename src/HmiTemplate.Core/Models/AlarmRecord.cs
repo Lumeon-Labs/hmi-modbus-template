@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace HmiTemplate.Core.Models;
 
 /// <summary>警報狀態列舉</summary>
@@ -13,8 +15,9 @@ public enum AlarmStatus
 
 /// <summary>
 /// 單筆警報記錄，包含觸發時間、確認、清除資訊
+/// 繼承 ObservableObject：狀態改變時 DataGrid 才會即時更新
 /// </summary>
-public class AlarmRecord
+public partial class AlarmRecord : ObservableObject
 {
     /// <summary>警報唯一識別碼（ALM-001 等）</summary>
     public string AlarmId { get; set; } = string.Empty;
@@ -26,13 +29,15 @@ public class AlarmRecord
     public DateTime TriggeredAt { get; set; }
 
     /// <summary>確認時間（null = 尚未確認）</summary>
-    public DateTime? AcknowledgedAt { get; set; }
+    [ObservableProperty]
+    private DateTime? _acknowledgedAt;
 
     /// <summary>清除時間（null = 尚未清除）</summary>
     public DateTime? ClearedAt { get; set; }
 
     /// <summary>警報目前狀態</summary>
-    public AlarmStatus Status { get; set; } = AlarmStatus.Active;
+    [ObservableProperty]
+    private AlarmStatus _status = AlarmStatus.Active;
 
     /// <summary>持續時間（從觸發到清除）</summary>
     public TimeSpan? Duration =>
