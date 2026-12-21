@@ -55,7 +55,7 @@ public partial class MainViewModel : ObservableObject
 
     private void OnConnectionStatusChanged(ConnectionStatus status)
     {
-        App.Current.Dispatcher.Invoke(() => ApplyStatus(status));
+        App.Current.Dispatcher.BeginInvoke(() => ApplyStatus(status));
     }
 
     /// <summary>把連線狀態映射成 header 的文字與顏色</summary>

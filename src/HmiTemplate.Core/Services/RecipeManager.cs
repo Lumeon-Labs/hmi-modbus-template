@@ -26,24 +26,42 @@ public class RecipeManager
     }
 
     /// <summary>
-    /// 套用配方：把設定值寫入 Modbus HR4（溫度）、HR5（轉速）、HR6（壓力上限）
+    /// 套用配方：把設定值一次寫入 Modbus HR4（溫度）、HR5（轉速）、HR6（壓力上限）。
+    /// 任一值超出暫存器範圍就整筆不寫
     /// </summary>
     public async Task ApplyRecipeAsync(RecipeModel recipe)
     {
-        // HR4：溫度設定值 × 10
-        await _master.WriteHoldingRegisterAsync(4, (ushort)(recipe.TemperatureSetpoint * 10));
-
-        // HR5：轉速設定值（直接值）
-        await _master.WriteHoldingRegisterAsync(5, (ushort)recipe.SpeedSetpoint);
-
-        // HR6：壓力上限 × 10
-        await _master.WriteHoldingRegisterAsync(6, (ushort)(recipe.PressureLimit * 10));
+        var values = ToRegisters(recipe);
+        await _master.WriteHoldingRegistersAsync(4, values);
 
         Log.Information("配方套用：{Name}（Temp={Temp}°C, Speed={Speed}RPM, Pressure={Prs}kPa）",
             recipe.Name,
             recipe.TemperatureSetpoint,
             recipe.SpeedSetpoint,
             recipe.PressureLimit);
+    }
+
+    /// <summary>
+    /// 把配方換算成 HR4/HR5/HR6 的原始值。超出 16 位元暫存器範圍會丟
+    /// ArgumentOutOfRangeException（不能直接轉型：7000 kPa × 10 會繞回變成 4464）
+    /// </summary>
+    public static ushort[] ToRegisters(RecipeModel recipe) =>
+    [
+        ToRegister(recipe.TemperatureSetpoint, 10, "溫度設定值", "°C"),
+        ToRegister(recipe.SpeedSetpoint, 1, "轉速設定值", "RPM"),
+        ToRegister(recipe.PressureLimit, 10, "壓力上限", "kPa"),
+    ];
+
+    private static ushort ToRegister(double value, int scale, string name, string unit)
+    {
+        var raw = Math.Round(value * scale);
+        if (double.IsNaN(raw) || raw < ushort.MinValue || raw > ushort.MaxValue)
+        {
+            // paramName 給 null：Message 才不會多一段 "(Parameter ...)"，可直接顯示在畫面
+            throw new ArgumentOutOfRangeException(null,
+                $"{name} {value} {unit} 超出範圍（0 ~ {ushort.MaxValue / (double)scale} {unit}），整筆配方未寫入");
+        }
+        return (ushort)raw;
     }
 
     /// <summary>新增配方</summary>

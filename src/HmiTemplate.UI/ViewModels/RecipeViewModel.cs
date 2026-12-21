@@ -113,13 +113,25 @@ public partial class RecipeViewModel : ObservableObject
             return;
         }
 
+        var r = SelectedRecipe;
+        var confirm = MessageBox.Show(
+            $"將寫入 PLC（HR4～HR6）：\n\n溫度設定值 {r.TemperatureSetpoint} °C\n轉速設定值 {r.SpeedSetpoint} RPM\n壓力上限 {r.PressureLimit} kPa\n\n確定要套用配方「{r.Name}」？",
+            "套用配方確認",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes)
+        {
+            StatusMessage = "已取消套用";
+            return;
+        }
+
         IsApplying = true;
-        StatusMessage = $"套用中：{SelectedRecipe.Name}...";
+        StatusMessage = $"套用中：{r.Name}...";
 
         try
         {
-            await _manager.ApplyRecipeAsync(SelectedRecipe);
-            StatusMessage = $"配方已套用：{SelectedRecipe.Name} ✓";
+            await _manager.ApplyRecipeAsync(r);
+            StatusMessage = $"配方已套用：{r.Name} ✓";
         }
         catch (Exception ex)
         {

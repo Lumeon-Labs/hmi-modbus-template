@@ -17,7 +17,7 @@
 | Coil | Address | Description | Notes |
 |------|---------|-------------|-------|
 | Coil0 | 0 | Running | Always true during simulation |
-| Coil1 | 1 | Alarm active | Set by AlarmEngine |
+| Coil1 | 1 | Alarm active | Written by AlarmEngine through the Modbus master to the connected device (built-in slave in simulator mode, your PLC when `useBuiltInSimulator` is `false`) |
 | Coil2 | 2 | Emergency stop | false during simulation |
 | Coil3 | 3 | Heating | Temperature < Setpoint |
 

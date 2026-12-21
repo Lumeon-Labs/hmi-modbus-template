@@ -143,7 +143,7 @@ public partial class TrendViewModel : ObservableObject
 
         var time = data.Timestamp;
 
-        App.Current.Dispatcher.Invoke(() =>
+        App.Current.Dispatcher.BeginInvoke(() =>
         {
             // 加入 LiveCharts 資料點
             _tempPoints.Add(new DateTimePoint(time, data.Temperature));

@@ -96,7 +96,7 @@ dotnet build -c Release
 ```bash
 dotnet test
 ```
-目前共 7 個 xUnit 測試，全數通過。
+目前共 16 個 xUnit 測試，全數通過。
 
 **Publish single .exe:**
 ```bash
@@ -111,13 +111,39 @@ dotnet publish src/HmiTemplate.UI/HmiTemplate.UI.csproj \
 
 Fork 這個專案後你可以：
 
-- **連到真實 PLC**：Settings 頁面改 IP，停用 DataSimulatorService
+- **連到真實 PLC**：見下方「連到真實 PLC」
 - **新增製程變數**：擴展 HR7~HR15，更新 `ProcessData` 和 Dashboard 卡片
 - **自訂警報規則**：編輯 `config.json` 的 `alarmRules` 陣列
 - **換色主題**：修改 `Resources/Styles.xaml` 的色彩定義
 - **加 OPC UA**：在 Core 層新增 OpcUaService，UI 層插入 DI 即可
 - **多語言**：新增 `Resources/Strings.resx`
 - **歷史趨勢查詢**：把 TrendBuffer 接到 SQLite / InfluxDB
+
+---
+
+## 連到真實 PLC
+
+預設會啟動內建 Slave＋模擬器（`useBuiltInSimulator: true`）。要改連真實 PLC（或 Modbus Slave、ModRSsim 等模擬軟體）：
+
+1. 打開 exe 同資料夾的 `config.json`（還沒有這個檔的話，先在 Settings 頁按一次「套用並重新連線」，程式會產生它）。
+2. 在 `connection` 裡設定 PLC 的 IP、Port，並把 `useBuiltInSimulator` 改成 `false`（鍵名大小寫不拘）：
+
+   ```json
+   "connection": {
+     "host": "192.168.0.10",
+     "port": 502,
+     "readIntervalMs": 500,
+     "useBuiltInSimulator": false
+   }
+   ```
+
+3. 重新啟動程式。這時不會啟動內建 Slave 和模擬器，Port 502 被其他程式佔用也不影響；程式只用 Master 連到 `host:port`。
+
+注意：
+
+- **警報 Coil1 會寫進 PLC**：有 Active 警報時，程式每個讀取週期都會用 Master 把 Coil1 寫到目前連線的設備（內建模擬模式寫到內建 Slave，接 PLC 時寫到 PLC）。請把 PLC 的 Coil1（位址 1）留給 HMI 警報用，或改 `AlarmEngine` 裡的位址。
+- **套用配方會寫入 HR4～HR6**：按「套用」會先跳確認視窗，數值超出暫存器範圍會整筆拒絕，三個值用一次 FC16（Write Multiple Registers）寫入。
+- 只改 IP、`useBuiltInSimulator` 保持 `true` 也能用，但內建 Slave 仍會佔用本機的 Port。
 
 ---
 

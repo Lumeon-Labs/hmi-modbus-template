@@ -72,7 +72,7 @@ public partial class SettingsViewModel : ObservableObject
         // 監聽連線狀態
         _master.StatusChanged += status =>
         {
-            App.Current.Dispatcher.Invoke(() =>
+            App.Current.Dispatcher.BeginInvoke(() =>
             {
                 ConnectionStatus = status.ToString();
             });

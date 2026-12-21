@@ -17,7 +17,10 @@ public class AlarmEngine
 {
     private readonly List<AlarmRule> _rules;
     private readonly AlarmHistory _history;
-    private readonly ModbusSlaveService? _slaveService;
+    private readonly ModbusMasterService? _master;
+
+    // Coil1 寫入失敗只警告一次，恢復後再重置
+    private bool _coilWriteWarned;
 
     // 目前活躍的警報（Active + Acknowledged）
     private readonly List<AlarmRecord> _activeAlarms = [];
@@ -41,11 +44,11 @@ public class AlarmEngine
     public AlarmEngine(
         List<AlarmRule> rules,
         AlarmHistory history,
-        ModbusSlaveService? slaveService = null)
+        ModbusMasterService? master = null)
     {
         _rules = rules;
         _history = history;
-        _slaveService = slaveService;
+        _master = master;
     }
 
     /// <summary>
@@ -80,10 +83,22 @@ public class AlarmEngine
             }
         }
 
-        // 同步更新 Slave Coil1（警報信號）
+        // 透過 Master 把 Coil1（警報信號）寫到目前連線的設備：
+        // 內建模擬模式寫到內建 Slave，接真 PLC 時寫到 PLC
         var hasActive = false;
         lock (_lock) { hasActive = _activeAlarms.Any(a => a.Status == AlarmStatus.Active); }
-        _slaveService?.WriteCoil(1, hasActive);
+        if (_master == null) return;
+        try
+        {
+            _master.WriteCoil(1, hasActive);
+            _coilWriteWarned = false;
+        }
+        catch (Exception ex)
+        {
+            if (!_coilWriteWarned)
+                Log.Warning("警報 Coil1 寫入失敗：{Message}", ex.Message);
+            _coilWriteWarned = true;
+        }
     }
 
     /// <summary>將指定警報標記為「已確認」</summary>
@@ -134,10 +149,11 @@ public class AlarmEngine
     /// <summary>清除警報：從活躍清單移除並更新歷史</summary>
     private void ClearAlarm(AlarmRule rule, DateTime timestamp)
     {
+        // 先重設狀態再找記錄：就算沒有對應記錄（狀態殘留），規則也不會卡在「已觸發」
+        rule.IsTriggered = false;
         var record = _activeAlarms.FirstOrDefault(a => a.AlarmId == rule.Id);
         if (record == null) return;
 
-        rule.IsTriggered = false;
         record.Status = AlarmStatus.Cleared;
         record.ClearedAt = timestamp;
         _activeAlarms.Remove(record);

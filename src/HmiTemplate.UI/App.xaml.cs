@@ -11,6 +11,7 @@ namespace HmiTemplate.UI;
 /// WPF 應用程式入口
 /// 負責 DI 容器設定、服務啟動順序：
 ///   1. Slave 啟動 → 2. Simulator 啟動 → 3. 等 500ms → 4. Master 啟動 → 5. 顯示視窗
+///   （config.json 的 UseBuiltInSimulator=false 時跳過 1～3，直接連真實 PLC）
 /// </summary>
 public partial class App : Application
 {
@@ -58,20 +59,41 @@ public partial class App : Application
             await configStore.LoadAsync();
             await recipeManager.LoadAsync();
 
-            // Step 1：啟動 Slave（讓 TCP Listener 就緒）
-            await slave.StartAsync(
-                configStore.Config.Connection.Port);
-            Log.Information("Modbus Slave 就緒");
-
-            // Step 2：啟動數據模擬器（開始更新 Slave 暫存器）
-            await simulator.StartAsync();
-            Log.Information("DataSimulator 就緒");
-
-            // Step 3：等待 500ms 確保 Slave 完全就緒
-            await Task.Delay(500);
-
-            // Step 4：啟動 Master（連線到本機 Slave）
             var conn = configStore.Config.Connection;
+            if (conn.UseBuiltInSimulator)
+            {
+                // Step 1：啟動 Slave（讓 TCP Listener 就緒）。Port 被別的程式佔住時
+                // 只警告、不退出：Master 照樣去連 Host:Port（可能正是使用者開的 Modbus 模擬軟體）
+                try
+                {
+                    await slave.StartAsync(conn.Port);
+                    Log.Information("Modbus Slave 就緒");
+
+                    // Step 2：啟動數據模擬器（開始更新 Slave 暫存器）
+                    await simulator.StartAsync();
+                    Log.Information("DataSimulator 就緒");
+
+                    // Step 3：等待 500ms 確保 Slave 完全就緒
+                    await Task.Delay(500);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(ex, "內建 Slave 啟動失敗，改為只用 Master 連線 {Host}:{Port}", conn.Host, conn.Port);
+                    _ = Dispatcher.BeginInvoke(() => MessageBox.Show(
+                        $"內建模擬器無法啟動：{ex.Message}\n\nPort {conn.Port} 可能已被其他程式佔用。" +
+                        $"程式會繼續執行，直接連線 {conn.Host}:{conn.Port}。",
+                        "HMI Template - 內建模擬器未啟動",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning));
+                }
+            }
+            else
+            {
+                Log.Information("UseBuiltInSimulator=false：不啟動內建 Slave／模擬器，直接連線 {Host}:{Port}",
+                    conn.Host, conn.Port);
+            }
+
+            // Step 4：啟動 Master（連線到內建 Slave 或真實 PLC）
             await master.StartAsync(conn.Host, conn.Port);
             master.SetReadInterval(conn.ReadIntervalMs);
             Log.Information("Modbus Master 就緒");
@@ -126,8 +148,8 @@ public partial class App : Application
         {
             var configStore = sp.GetRequiredService<ConfigStore>();
             var history = sp.GetRequiredService<AlarmHistory>();
-            var slave = sp.GetRequiredService<ModbusSlaveService>();
-            return new AlarmEngine(configStore.Config.AlarmRules, history, slave);
+            var master = sp.GetRequiredService<ModbusMasterService>();
+            return new AlarmEngine(configStore.Config.AlarmRules, history, master);
         });
 
         services.AddSingleton<RecipeManager>();
@@ -152,9 +174,15 @@ public partial class App : Application
             var simulator = _serviceProvider.GetService<DataSimulatorService>();
             var slave = _serviceProvider.GetService<ModbusSlaveService>();
 
-            master?.StopAsync().GetAwaiter().GetResult();
-            simulator?.StopAsync().GetAwaiter().GetResult();
-            slave?.StopAsync().GetAwaiter().GetResult();
+            // 不可在 UI 執行緒上直接 .GetResult() 等 StopAsync：它的 await 要回 UI 執行緒，
+            // 兩邊互等就死結、行程不會結束、Port 502 一直被佔住。改丟到執行緒池並設上限
+            var stopped = Task.Run(async () =>
+            {
+                if (master != null) await master.StopAsync();
+                if (simulator != null) await simulator.StopAsync();
+                if (slave != null) await slave.StopAsync();
+            }).Wait(TimeSpan.FromSeconds(8));
+            if (!stopped) Log.Warning("服務停止逾時，強制結束");
 
             _serviceProvider.Dispose();
         }

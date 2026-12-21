@@ -188,19 +188,32 @@ public class ModbusMasterService : IDisposable
     }
 
     /// <summary>
-    /// 非同步寫入單一 Holding Register
-    /// 主要用於套用 Recipe 設定值
+    /// 一次寫入連續多個 Holding Register（FC16 Write Multiple Registers）。
+    /// 主要用於套用 Recipe：一個請求寫完，不會只寫進一半。
+    /// 未連線時丟 InvalidOperationException，呼叫端才不會誤以為已寫入
     /// </summary>
-    public async Task WriteHoldingRegisterAsync(ushort address, ushort value)
+    public virtual async Task WriteHoldingRegistersAsync(ushort startAddress, ushort[] values)
     {
-        if (_master == null || Status != ConnectionStatus.Connected)
-        {
-            Log.Warning("Modbus Master 未連線，無法寫入 HR{Address}", address);
-            return;
-        }
+        var master = _master;
+        if (master == null || Status != ConnectionStatus.Connected)
+            throw new InvalidOperationException("Modbus 未連線，無法寫入 PLC");
 
-        await Task.Run(() => _master.WriteSingleRegister(SlaveId, address, value));
-        Log.Debug("寫入 HR{Address} = {Value}", address, value);
+        await Task.Run(() => master.WriteMultipleRegisters(SlaveId, startAddress, values));
+        Log.Debug("寫入 HR{Start}..HR{End} = {Values}",
+            startAddress, startAddress + values.Length - 1, string.Join(",", values));
+    }
+
+    /// <summary>
+    /// 寫入單一 Coil（FC05）到目前連線的設備。由輪詢執行緒（AlarmEngine）同步呼叫。
+    /// 未連線時丟 InvalidOperationException
+    /// </summary>
+    public void WriteCoil(ushort address, bool value)
+    {
+        var master = _master;
+        if (master == null || Status != ConnectionStatus.Connected)
+            throw new InvalidOperationException("Modbus 未連線，無法寫入 PLC");
+
+        master.WriteSingleCoil(SlaveId, address, value);
     }
 
     private void DisconnectInternal()

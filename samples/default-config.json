@@ -2,7 +2,8 @@
   "connection": {
     "host": "127.0.0.1",
     "port": 502,
-    "readIntervalMs": 500
+    "readIntervalMs": 500,
+    "useBuiltInSimulator": true
   },
   "alarmRules": [
     {

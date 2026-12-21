@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace HmiTemplate.Core.Models;
 
 /// <summary>
@@ -27,6 +29,10 @@ public class AlarmRule
     /// </summary>
     public int Hysteresis { get; set; }
 
-    /// <summary>目前警報是否處於觸發狀態（用於 hysteresis 邏輯）</summary>
+    /// <summary>
+    /// 目前警報是否處於觸發狀態（用於 hysteresis 邏輯）。
+    /// 這是執行中狀態，不寫進 config.json：存進去的話重啟後會卡在「已觸發」、永遠不再報警
+    /// </summary>
+    [JsonIgnore]
     public bool IsTriggered { get; set; }
 }

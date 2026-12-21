@@ -94,7 +94,7 @@ public partial class DashboardViewModel : ObservableObject
     /// </summary>
     private void OnDataReceived(ProcessData data)
     {
-        App.Current.Dispatcher.Invoke(() =>
+        App.Current.Dispatcher.BeginInvoke(() =>
         {
             // 儲存前次值用於計算趨勢
             _prevTemperature = Temperature;

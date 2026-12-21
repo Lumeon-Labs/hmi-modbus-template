@@ -116,4 +116,10 @@ public class ConnectionConfig
     public string Host { get; set; } = "127.0.0.1";
     public int Port { get; set; } = 502;
     public int ReadIntervalMs { get; set; } = 500;
+
+    /// <summary>
+    /// true（預設）：啟動內建 Modbus Slave＋資料模擬器，不需要 PLC 就能玩。
+    /// false：接真實 PLC，不啟動內建 Slave／模擬器，只用 Master 連 Host:Port
+    /// </summary>
+    public bool UseBuiltInSimulator { get; set; } = true;
 }
