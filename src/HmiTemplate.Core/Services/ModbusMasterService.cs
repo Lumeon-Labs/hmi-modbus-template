@@ -24,6 +24,8 @@ public class ModbusMasterService : IDisposable
     /// <summary>目標設備的站號（Unit ID），預設 1；有些設備或閘道器用別的站號</summary>
     public byte SlaveId { get; set; } = 1;
 
+    private const int ConnectTimeoutMs = 3000;
+
     private TcpClient? _client;
     private IModbusMaster? _master;
     private CancellationTokenSource? _cts;
@@ -149,7 +151,19 @@ public class ModbusMasterService : IDisposable
         DisconnectInternal();
 
         _client = new TcpClient();
-        await _client.ConnectAsync(_host, _port, ct);
+
+        // 連線逾時 3 秒：IP 打錯時不用等 Windows 預設的 ~21 秒 TCP 逾時。
+        // 逾時要轉成一般例外，不能當成 OperationCanceledException，否則輪詢迴圈會以為被停止而結束
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(ConnectTimeoutMs);
+        try
+        {
+            await _client.ConnectAsync(_host, _port, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException($"連線 {_host}:{_port} 逾時（{ConnectTimeoutMs / 1000} 秒）");
+        }
 
         var factory = new ModbusFactory();
         _master = factory.CreateMaster(_client);
