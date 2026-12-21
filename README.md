@@ -100,7 +100,7 @@ dotnet build -c Release
 ```bash
 dotnet test
 ```
-目前共 27 個 xUnit 測試（含本機 Modbus TCP 迴路測試，需要能綁 127.0.0.1 的任意 Port），全數通過。
+目前共 33 個 xUnit 測試（含本機 Modbus TCP 迴路測試，需要能綁 127.0.0.1 的任意 Port），全數通過。
 
 **Publish single .exe:**
 ```bash

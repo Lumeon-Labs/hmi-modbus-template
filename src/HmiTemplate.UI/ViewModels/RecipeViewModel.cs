@@ -114,6 +114,18 @@ public partial class RecipeViewModel : ObservableObject
         }
 
         var r = SelectedRecipe;
+
+        // 先檢查範圍：不合法的值不該出現「確定要寫入嗎？」
+        try
+        {
+            RecipeManager.ToRegisters(r);
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            StatusMessage = $"套用失敗：{ex.Message}";
+            return;
+        }
+
         var confirm = MessageBox.Show(
             $"將寫入 PLC（HR4～HR6）：\n\n溫度設定值 {r.TemperatureSetpoint} °C\n轉速設定值 {r.SpeedSetpoint} RPM\n壓力上限 {r.PressureLimit} kPa\n\n確定要套用配方「{r.Name}」？",
             "套用配方確認",

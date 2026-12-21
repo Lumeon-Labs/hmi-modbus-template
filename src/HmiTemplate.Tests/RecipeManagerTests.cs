@@ -88,6 +88,18 @@ public class RecipeManagerTests
     }
 
     [Fact]
+    public async Task DefaultRecipes_AllFitTheRegisters()
+    {
+        // 出貨的 4 個預設配方，HR4/HR6 要在有號上限 3276.7 以內，套用時不會被拒絕
+        var manager = new RecipeManager(new RecordingMaster(), TempRecipesPath());   // 檔案不存在 → 載入預設
+        await manager.LoadAsync();
+
+        manager.Recipes.Should().HaveCount(4);
+        foreach (var r in manager.Recipes)
+            FluentActions.Invoking(() => RecipeManager.ToRegisters(r)).Should().NotThrow(r.Name);
+    }
+
+    [Fact]
     public async Task ApplyRecipe_WhenDisconnected_Throws()
     {
         // 從未連線的真實 Master：寫入必須失敗，不能默默略過讓畫面顯示「已套用」
